@@ -1,0 +1,6 @@
+{
+  "name": "Cranial Atlas — 3D Medical Skull & Neck Anatomy",
+  "description": "Interactive 3D osteology, foramina, cranial fossa, mastication, scalp, and neck muscle study studio with real-skull spotter quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

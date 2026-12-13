@@ -75,12 +75,18 @@ const CALLOUT_NAME_OVERRIDES: Record<string, string> = {
   muscle_digastric: 'Digastric',
   muscle_lateral_pterygoid: 'Lateral Pterygoid',
   tri_submandibular: 'Submandibular Triangle',
-  tri_posterior: 'Posterior (Occipital) Triangle',
+  tri_posterior: 'Posterior Triangle',
   tri_muscular: 'Muscular Triangle',
   tri_submental: 'Submental Triangle',
   tri_carotid: 'Carotid Triangle',
   tri_suboccipital: 'Suboccipital Triangle',
   tri_interscalene: 'Interscalene Triangle',
+  sinus_iss_straight: 'Straight Sinus',
+  sinus_transverse_sigmoid: 'Transverse & Sigmoid',
+  sinus_petrosal: 'Petrosal Sinuses',
+  men_tentorium: 'Tentorium Cerebelli',
+  men_falx_cerebelli_diaphragma: 'Diaphragma Sellae',
+  foramen_supraorbital: 'Supraorbital Foramen',
 };
 
 function formatCalloutLabel(item: AnatomyItem): string {
@@ -516,7 +522,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
           sx >= w * 0.17 &&
           sx <= w * 0.83 &&
           sy >= 66 &&
-          sy <= h - 142
+          sy <= h - 180
         ) {
           let score = 0;
           if (st.selectedId === item.id) score += 1000;
@@ -569,7 +575,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
         if (items.length === 0) return [];
         const sorted = [...items].sort((a, b) => a.y - b.y);
         const minY = 74;
-        const maxY = Math.max(minY + 40, h - 146);
+        const maxY = Math.max(minY + 40, h - 186);
         const gap = Math.min(30, (maxY - minY) / Math.max(1, sorted.length));
         const ys = sorted.map((it) => THREE.MathUtils.clamp(it.y, minY, maxY));
 
@@ -585,8 +591,8 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
         const railX =
           side === 'left'
-            ? THREE.MathUtils.clamp(Math.min(...sorted.map((s) => s.x)) - 48, 175, w * 0.34)
-            : THREE.MathUtils.clamp(Math.max(...sorted.map((s) => s.x)) + 48, w * 0.66, w - 175);
+            ? THREE.MathUtils.clamp(Math.min(...sorted.map((s) => s.x)) - 42, 185, w * 0.34)
+            : THREE.MathUtils.clamp(Math.max(...sorted.map((s) => s.x)) + 42, w * 0.66, w - 195);
 
         return sorted.map((entry, idx) => {
           const ly = THREE.MathUtils.clamp(ys[idx], minY, maxY);
@@ -1089,7 +1095,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
               />
               <span
                 className={`px-1.5 py-0.5 rounded text-[11px] font-medium whitespace-nowrap transition-opacity duration-150 ${
-                  pin.isSelected
+                  pin.isSelected && !showLabels
                     ? 'bg-slate-900/95 text-amber-300 border border-amber-500/40 opacity-100'
                     : 'bg-slate-950/90 text-slate-200 border border-slate-700/80 opacity-0 group-hover:opacity-100'
                 }`}

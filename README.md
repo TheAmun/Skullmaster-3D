@@ -10,11 +10,11 @@
 
 | 3D Osteology Explorer (*Norma frontalis*) | Sinuses & Dural Reflections |
 | :---: | :---: |
-| ![3D Osteology Explorer](docs/screenshots/explorer-anterior.jpg) | ![Sinuses and Dural Reflections](docs/screenshots/sinuses-dura.jpg) |
+| ![3D Osteology Explorer](docs/screenshots/explorer-anterior.png) | ![Sinuses and Dural Reflections](docs/screenshots/sinuses-dura.png) |
 
-| Cervical Musculature & Neck Triangles | Practical Spotter Quiz (*Norma basalis*) |
+| Cervical Musculature & Neck Triangles | Practical Spotter Quiz (*Foramina & CNs*) |
 | :---: | :---: |
-| ![Cervical Musculature and Neck Triangles](docs/screenshots/neck-triangles.jpg) | ![Practical Spotter Quiz](docs/screenshots/spotter-quiz.jpg) |
+| ![Cervical Musculature and Neck Triangles](docs/screenshots/neck-triangles.png) | ![Practical Spotter Quiz](docs/screenshots/spotter-quiz.png) |
 
 ---
 

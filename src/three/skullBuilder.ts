@@ -7,6 +7,7 @@ import { ProceduralTextures } from './textures';
 
 export interface BonePiece {
   boneId: string;
+  matKey: string;
   nodeName: string;
   group: THREE.Group;
   basePosition: THREE.Vector3;
@@ -282,12 +283,63 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   });
   disposableMaterials.push(vaultGhostMat);
 
-  function getOrCreateBoneMaterials(boneId: string): BoneMaterialSet {
-    const existing = boneMaterials.get(boneId);
-    if (existing) return existing;
+  function getOrCreateBoneMaterials(boneId: string, nodeName = ''): {
+    matKey: string;
+    matSet: BoneMaterialSet;
+  } {
+    const isDisc = nodeName.startsWith('intervertebral-disc-');
+    const isThorax =
+      nodeName === 'manubrium-of-sternum' ||
+      nodeName.endsWith('-clavicle') ||
+      nodeName.endsWith('-first-rib') ||
+      nodeName.endsWith('-second-rib');
+    const matKey = isDisc ? '__cartilage_disc' : isThorax ? '__thorax_clavicle' : boneId;
 
-    const isCervical = boneId === 'bone_cervical_atlas';
-    const ivoryHex = REAL_BONE_SHADES[boneId] || 0xe2d6be;
+    const existing = boneMaterials.get(matKey);
+    if (existing) return { matKey, matSet: existing };
+
+    if (isDisc) {
+      // Pearly blue-slate fibrocartilage for C2-C7 intervertebral discs
+      const ivoryMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x91b1bb,
+        emissive: 0x0f252c,
+        emissiveIntensity: 0.16,
+        roughness: 0.34,
+        metalness: 0.03,
+        clearcoat: 0.34,
+        clearcoatRoughness: 0.32,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+      ivoryMaterial.userData.baseEmissive = 0x0f252c;
+      ivoryMaterial.userData.baseEmissiveIntensity = 0.16;
+
+      const coloredMaterial = new THREE.MeshStandardMaterial({
+        color: 0x67b7c4,
+        roughness: 0.36,
+        metalness: 0.04,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+
+      const xrayMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        roughness: 0.24,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+
+      disposableMaterials.push(ivoryMaterial, coloredMaterial, xrayMaterial);
+      const set = { ivoryMaterial, coloredMaterial, xrayMaterial };
+      boneMaterials.set(matKey, set);
+      return { matKey, matSet: set };
+    }
+
+    const isCervical = boneId === 'bone_cervical_atlas' && !isThorax;
+    const ivoryHex = isThorax ? 0xe7dbc2 : REAL_BONE_SHADES[boneId] || 0xe2d6be;
 
     const ivoryMaterial = new THREE.MeshStandardMaterial({
       color: ivoryHex,
@@ -295,7 +347,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
       bumpMap: textures.boneBump,
       bumpScale: 0.022,
       roughnessMap: textures.boneRoughness,
-      roughness: isCervical ? 0.82 : 0.74,
+      roughness: isCervical ? 0.78 : 0.7,
       metalness: 0.02,
       vertexColors: true,
       side: THREE.DoubleSide,
@@ -325,8 +377,8 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
 
     disposableMaterials.push(ivoryMaterial, coloredMaterial, xrayMaterial);
     const set = { ivoryMaterial, coloredMaterial, xrayMaterial };
-    boneMaterials.set(boneId, set);
-    return set;
+    boneMaterials.set(matKey, set);
+    return { matKey, matSet: set };
   }
 
   // Load genuine BodyParts3D anatomical skull & head/neck muscles GLBs in parallel
@@ -342,7 +394,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     const srcMesh = obj as THREE.Mesh;
     const nodeName = srcMesh.name || srcMesh.parent?.name || '';
     const boneId = mapNodeToBoneId(nodeName);
-    const matSet = getOrCreateBoneMaterials(boneId);
+    const { matKey, matSet } = getOrCreateBoneMaterials(boneId, nodeName);
 
     const geo = srcMesh.geometry.clone();
     // Apply exact centering and uniform scale directly to geometry vertices
@@ -396,6 +448,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     interactiveMeshes.push(mesh);
     bonePieces.push({
       boneId,
+      matKey,
       nodeName,
       group: pieceGroup,
       basePosition: new THREE.Vector3(0, 0, 0),
@@ -478,23 +531,94 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   );
 
   function createMuscleTissueMaterial(hexColor: string, clipBase?: boolean): THREE.MeshPhysicalMaterial {
+    // Keep near-white warm base tint so silvery-ivory tendon attachments remain pearly while muscle bellies stay rich terracotta-crimson
+    const baseTint = new THREE.Color(0xffffff).lerp(new THREE.Color(hexColor), 0.24);
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(hexColor),
+      color: baseTint,
       map: textures.muscleColor,
       bumpMap: textures.muscleBump,
-      bumpScale: 0.011,
-      roughness: 0.44,
+      bumpScale: 0.017,
+      roughnessMap: textures.muscleRoughness,
+      roughness: 0.56,
       metalness: 0.02,
-      clearcoat: 0.24,
-      clearcoatRoughness: 0.48,
-      sheen: 0.18,
-      sheenRoughness: 0.65,
-      sheenColor: new THREE.Color(0xffd7d7),
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.42,
+      sheen: 0.24,
+      sheenRoughness: 0.54,
+      sheenColor: new THREE.Color(0xffe4dc),
+      vertexColors: true,
       clippingPlanes: clipBase ? [neckBaseClipPlane] : null,
       side: THREE.DoubleSide,
     });
     disposableMaterials.push(mat);
     return mat;
+  }
+
+  function applyMuscleVertexAO(geo: THREE.BufferGeometry, nodeName: string) {
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const count = pos.count;
+    const sumX = new Float32Array(count);
+    const sumY = new Float32Array(count);
+    const sumZ = new Float32Array(count);
+    const deg = new Uint16Array(count);
+
+    const index = geo.index;
+    const triCount = index ? index.count / 3 : count / 3;
+    for (let t = 0; t < triCount; t++) {
+      const i0 = index ? index.getX(t * 3) : t * 3;
+      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+      const pairs: [number, number][] = [
+        [i0, i1],
+        [i1, i2],
+        [i2, i0],
+      ];
+      for (const [a, b] of pairs) {
+        sumX[a] += pos.getX(b);
+        sumY[a] += pos.getY(b);
+        sumZ[a] += pos.getZ(b);
+        deg[a]++;
+        sumX[b] += pos.getX(a);
+        sumY[b] += pos.getY(a);
+        sumZ[b] += pos.getZ(a);
+        deg[b]++;
+      }
+    }
+
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      let occ = 0;
+      if (deg[i] > 0) {
+        const lx = sumX[i] / deg[i] - pos.getX(i);
+        const ly = sumY[i] / deg[i] - pos.getY(i);
+        const lz = sumZ[i] / deg[i] - pos.getZ(i);
+        const lapDot = lx * norm.getX(i) + ly * norm.getY(i) + lz * norm.getZ(i);
+        occ = THREE.MathUtils.clamp(lapDot * 14.0, -0.05, 0.28);
+      }
+
+      let shade = THREE.MathUtils.clamp(1.0 - occ, 0.68, 1.04);
+      let r = shade;
+      let g = THREE.MathUtils.clamp(shade - (occ > 0 ? occ * 0.1 : 0), 0.56, 1.04);
+      let b = THREE.MathUtils.clamp(shade - (occ > 0 ? occ * 0.14 : 0), 0.52, 1.04);
+
+      // Digastric intermediate tendon shimmer right at hyoid tether
+      if (nodeName === 'digastric') {
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        if (Math.abs(z - 0.19) < 0.11 && y < -0.78 && y > -0.98) {
+          const blend = 1.0 - Math.min(1, Math.abs(z - 0.19) / 0.11);
+          r = THREE.MathUtils.lerp(r, 1.18, blend * 0.7);
+          g = THREE.MathUtils.lerp(g, 1.32, blend * 0.8);
+          b = THREE.MathUtils.lerp(b, 1.38, blend * 0.85);
+        }
+      }
+
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = g;
+      colors[i * 3 + 2] = b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   }
 
   const galeaMat = new THREE.MeshPhysicalMaterial({
@@ -532,6 +656,27 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     const dy = Math.max(0.05, bbox.max.y - bbox.min.y);
     const dz = Math.max(0.05, bbox.max.z - bbox.min.z);
 
+    // Precompute directional projection range for oblique muscles (SCM, Masseter, Trapezius)
+    let minProj = Infinity;
+    let maxProj = -Infinity;
+    const projAxis =
+      nodeName === 'sternocleidomastoid'
+        ? { x: 0, y: -0.91, z: 0.41 }
+        : nodeName === 'masseter'
+        ? { x: 0, y: -0.88, z: -0.47 }
+        : nodeName === 'omohyoid'
+        ? { x: 0, y: -0.78, z: 0.62 }
+        : null;
+
+    if (projAxis) {
+      for (let i = 0; i < pos.count; i++) {
+        const p = pos.getX(i) * projAxis.x + pos.getY(i) * projAxis.y + pos.getZ(i) * projAxis.z;
+        if (p < minProj) minProj = p;
+        if (p > maxProj) maxProj = p;
+      }
+    }
+    const projSpan = Math.max(0.05, maxProj - minProj);
+
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
@@ -546,17 +691,37 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
         const r = Math.hypot(x * 0.72, y + 0.53);
         uvs[i * 2] = r * 16;
         uvs[i * 2 + 1] = 0.5;
+      } else if (nodeName === 'temporalis') {
+        // Radial fan converging onto coronoid tendon underneath zygomatic arch
+        const cy = -0.24;
+        const cz = 0.16;
+        const angle = Math.atan2(y - cy, z - cz);
+        const dist = Math.hypot((y - cy) * 0.92, (z - cz) * 0.84);
+        uvs[i * 2] = angle * 4.4;
+        uvs[i * 2 + 1] = THREE.MathUtils.clamp((dist - 0.14) / 0.86, 0.02, 0.72);
+      } else if (nodeName === 'trapezius') {
+        // Fan radiating from occiput/nuchal origin out to clavicle/acromion
+        const angle = Math.atan2(y + 0.42, Math.abs(x) + 0.08);
+        const dist = Math.hypot(x * 0.95, y + 0.35);
+        uvs[i * 2] = angle * 5.2 + z * 2.2;
+        uvs[i * 2 + 1] = THREE.MathUtils.clamp(dist / 1.45, 0.04, 0.94);
+      } else if (projAxis) {
+        const p = x * projAxis.x + y * projAxis.y + z * projAxis.z;
+        const perp = x * 3.8 + (y * projAxis.z - z * projAxis.y) * 4.4;
+        uvs[i * 2] = perp;
+        uvs[i * 2 + 1] = THREE.MathUtils.clamp((p - minProj) / projSpan, 0.02, 0.98);
       } else if (dz > dy && dz > dx * 0.8) {
         // Anteroposterior muscle belly (buccinator, geniohyoid, lateral pterygoid, zygomaticus)
-        uvs[i * 2] = (x + y) * 5.2;
+        uvs[i * 2] = (x + y) * 5.4;
         uvs[i * 2 + 1] = THREE.MathUtils.clamp((z - bbox.min.z) / dz, 0.02, 0.98);
       } else {
-        // Superoinferior / oblique muscle belly (temporalis, masseter, SCM, frontalis, scalenes, digastric)
-        uvs[i * 2] = (x + z) * 5.0;
+        // Superoinferior / oblique muscle belly (frontalis, scalenes, digastric, strap muscles)
+        uvs[i * 2] = (x + z) * 5.2;
         uvs[i * 2 + 1] = THREE.MathUtils.clamp((y - bbox.min.y) / dy, 0.02, 0.98);
       }
     }
     geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    applyMuscleVertexAO(geo, nodeName);
     disposableGeometries.push(geo);
 
     const colorHex = muscleColorMap[mapping.anatomyId] || '#B84A4A';
@@ -1208,7 +1373,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     },
     {
       id: 'tri_carotid',
-      color: '#EF4444',
+      color: '#F59E0B',
       corners: [
         [0.21, -0.91, 0.28],
         [0.47, -0.64, 0.04],
@@ -1223,7 +1388,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     },
     {
       id: 'tri_muscular',
-      color: '#FB7185',
+      color: '#FB923C',
       corners: [
         [0.03, -0.95, 0.43],
         [0.31, -1.33, 0.28],
@@ -1238,7 +1403,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     },
     {
       id: 'tri_posterior',
-      color: '#38BDF8',
+      color: '#22D3EE',
       corners: [
         [0.50, -0.52, -0.14],
         [0.50, -1.78, 0.31],
@@ -1253,7 +1418,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     },
     {
       id: 'tri_suboccipital',
-      color: '#10B981',
+      color: '#34D399',
       corners: [
         [0.37, -0.35, -0.49],
         [0.43, -0.53, -0.17],
@@ -1315,7 +1480,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     const fillMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(tri.color),
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.14,
       side: THREE.DoubleSide,
       depthWrite: false,
       polygonOffset: true,
@@ -1324,9 +1489,9 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     const borderMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(tri.color),
       emissive: new THREE.Color(tri.color),
-      emissiveIntensity: 0.55,
-      roughness: 0.25,
-      metalness: 0.1,
+      emissiveIntensity: 0.78,
+      roughness: 0.18,
+      metalness: 0.12,
     });
     disposableMaterials.push(fillMat, borderMat);
 
@@ -1340,7 +1505,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
       'catmullrom',
       0.35
     );
-    const borderGeo = new THREE.TubeGeometry(perimeterCurve, 42, 0.013, 8, true);
+    const borderGeo = new THREE.TubeGeometry(perimeterCurve, 48, 0.0062, 8, true);
     disposableGeometries.push(borderGeo);
     const borderMesh = new THREE.Mesh(borderGeo, borderMat);
     borderMesh.renderOrder = 4;
@@ -1423,7 +1588,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   function applyClippingPlanes() {
     bonePieces.forEach((p) => {
       const shouldClip = cutawayActive && CUTAWAY_CAP_BONES.has(p.boneId);
-      const mats = boneMaterials.get(p.boneId);
+      const mats = boneMaterials.get(p.matKey);
       if (!mats) return;
       const planes = shouldClip ? [calvariaClipPlane] : null;
       mats.ivoryMaterial.clippingPlanes = planes;
@@ -1438,7 +1603,7 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   function setMaterialMode(mode: RenderMaterialMode) {
     currentMode = mode;
     bonePieces.forEach((p) => {
-      const mats = boneMaterials.get(p.boneId);
+      const mats = boneMaterials.get(p.matKey);
       if (!mats) return;
       p.mesh.material =
         mode === 'ivory'
@@ -1450,9 +1615,13 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   }
 
   function setSelectedId(id: string | null, hoveredId: string | null) {
-    boneMaterials.forEach((mats, bId) => {
-      const isSelected = bId === id;
-      const isHovered = bId === hoveredId && !isSelected;
+    boneMaterials.forEach((mats, matKey) => {
+      const effectiveBoneId =
+        matKey === '__cartilage_disc' || matKey === '__thorax_clavicle'
+          ? 'bone_cervical_atlas'
+          : matKey;
+      const isSelected = effectiveBoneId === id;
+      const isHovered = effectiveBoneId === hoveredId && !isSelected;
       [mats.ivoryMaterial, mats.coloredMaterial, mats.xrayMaterial].forEach((mat) => {
         if (isSelected) {
           mat.emissive.setHex(0xb45309);
@@ -1461,8 +1630,8 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
           mat.emissive.setHex(0x0284c7);
           mat.emissiveIntensity = 0.24;
         } else {
-          mat.emissive.setHex(0x000000);
-          mat.emissiveIntensity = 0;
+          mat.emissive.setHex(mat.userData.baseEmissive ?? 0x000000);
+          mat.emissiveIntensity = mat.userData.baseEmissiveIntensity ?? 0;
         }
       });
     });
@@ -1474,10 +1643,10 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
         const mat = m.material as THREE.MeshStandardMaterial;
         if (isSelected) {
           mat.emissive.setHex(0xd97706);
-          mat.emissiveIntensity = 0.48;
+          mat.emissiveIntensity = 0.44;
         } else if (isHovered) {
           mat.emissive.setHex(0x38bdf8);
-          mat.emissiveIntensity = 0.25;
+          mat.emissiveIntensity = 0.22;
         } else {
           mat.emissive.setHex(0x000000);
           mat.emissiveIntensity = 0;
@@ -1568,8 +1737,8 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
       entry.fillMesh.visible = shouldShow;
       entry.borderMesh.visible = shouldShow;
       const fillMat = entry.fillMesh.material as THREE.MeshBasicMaterial;
-      fillMat.opacity = isTarget ? 0.58 : 0.34;
-      entry.borderMat.emissiveIntensity = isTarget ? 0.95 : 0.55;
+      fillMat.opacity = isTarget ? 0.25 : 0.14;
+      entry.borderMat.emissiveIntensity = isTarget ? 1.15 : 0.78;
       entry.borderMat.userData.baseEmissiveIntensity = entry.borderMat.emissiveIntensity;
     });
 

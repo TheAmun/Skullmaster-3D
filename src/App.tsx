@@ -72,6 +72,9 @@ export default function App() {
   const [showMeninges, setShowMeninges] = useState(false);
   const [showTriangles, setShowTriangles] = useState(false);
   const [showPins, setShowPins] = useState(true);
+  const [showLabels, setShowLabels] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [pinFilter, setPinFilter] = useState<'all' | AnatomyCategory>('all');
 
   // Study Progress (persisted in localStorage)
@@ -301,6 +304,7 @@ export default function App() {
               showMeninges={showMeninges}
               showTriangles={showTriangles}
               showPins={showPins}
+              showLabels={showLabels}
               pinFilter={pinFilter}
               cameraPresetRequest={cameraPresetRequest}
               quizMode={activeView === 'quiz'}
@@ -326,6 +330,8 @@ export default function App() {
               onToggleHideSpine={() => setHideSpine((v) => !v)}
               showPins={showPins}
               onTogglePins={() => setShowPins((v) => !v)}
+              showLabels={showLabels}
+              onToggleLabels={() => setShowLabels((v) => !v)}
               pinFilter={pinFilter}
               onChangePinFilter={setPinFilter}
               showScalp={showScalp}

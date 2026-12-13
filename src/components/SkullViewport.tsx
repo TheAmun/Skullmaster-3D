@@ -22,6 +22,7 @@ export interface SkullViewportProps {
   showMeninges: boolean;
   showTriangles: boolean;
   showPins: boolean;
+  showLabels: boolean;
   pinFilter: 'all' | AnatomyCategory;
   cameraPresetRequest: { id: CameraPresetId; nonce: number } | null;
   quizMode: boolean;
@@ -38,6 +39,20 @@ interface ProjectedPin {
   isSelected: boolean;
 }
 
+interface LeaderCallout {
+  id: string;
+  label: string;
+  side: 'left' | 'right';
+  anchorX: number;
+  anchorY: number;
+  elbowX: number;
+  labelX: number;
+  labelY: number;
+  strokeColor: string;
+  textColorClass: string;
+  isSelected: boolean;
+}
+
 interface ActivePinBeacon {
   x: number;
   y: number;
@@ -45,6 +60,32 @@ interface ActivePinBeacon {
   tipY: number;
   facingCamera: boolean;
   inBounds: boolean;
+}
+
+const CALLOUT_NAME_OVERRIDES: Record<string, string> = {
+  bone_cervical_atlas: 'Cervical Spine (C1–C7)',
+  muscle_occipitofrontalis: 'Occipitofrontalis',
+  muscle_zygomaticus: 'Zygomaticus Major & Minor',
+  muscle_infrahyoid_straps: 'Omohyoid & Straps',
+  muscle_scm: 'Sternocleidomastoid',
+  muscle_trapezius: 'Trapezius',
+  muscle_scalenes: 'Scalene Muscles',
+  muscle_suboccipital_posterior: 'Splenius & Suboccipitals',
+  muscle_prevertebral: 'Prevertebral Muscles',
+  muscle_digastric: 'Digastric',
+  muscle_lateral_pterygoid: 'Lateral Pterygoid',
+  tri_submandibular: 'Submandibular Triangle',
+  tri_posterior: 'Posterior (Occipital) Triangle',
+  tri_muscular: 'Muscular Triangle',
+  tri_submental: 'Submental Triangle',
+  tri_carotid: 'Carotid Triangle',
+  tri_suboccipital: 'Suboccipital Triangle',
+  tri_interscalene: 'Interscalene Triangle',
+};
+
+function formatCalloutLabel(item: AnatomyItem): string {
+  if (CALLOUT_NAME_OVERRIDES[item.id]) return CALLOUT_NAME_OVERRIDES[item.id];
+  return item.name.replace(/\s*\([^)]*\)/g, '').trim();
 }
 
 const _vec3 = new THREE.Vector3();
@@ -82,6 +123,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
   showMeninges,
   showTriangles,
   showPins,
+  showLabels,
   pinFilter,
   cameraPresetRequest,
   quizMode,
@@ -93,6 +135,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
   const [loadingModel, setLoadingModel] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [projectedPins, setProjectedPins] = useState<ProjectedPin[]>([]);
+  const [leaderCallouts, setLeaderCallouts] = useState<LeaderCallout[]>([]);
   const [activeBeacon, setActiveBeacon] = useState<ActivePinBeacon | null>(null);
 
   // Mutable refs so React UI updates never tear down the WebGL context
@@ -105,6 +148,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     explodeCurrent: explodeTarget,
     jawOpenCurrent: jawOpenTarget,
     showPins,
+    showLabels,
     pinFilter,
     quizMode,
     quizTargetItem,
@@ -149,6 +193,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     st.explodeTarget = explodeTarget;
     st.jawOpenTarget = jawOpenTarget;
     st.showPins = showPins;
+    st.showLabels = showLabels;
     st.pinFilter = pinFilter;
     st.quizMode = quizMode;
     st.quizTargetItem = quizTargetItem;
@@ -210,6 +255,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     showMeninges,
     showTriangles,
     showPins,
+    showLabels,
     pinFilter,
     quizMode,
     quizTargetItem,
@@ -247,7 +293,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 1.02;
     renderer.localClippingEnabled = true;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
@@ -261,11 +307,11 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    // Balanced Osteology Lighting (preserves cortical bone texture & cavity AO contrast)
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.54);
+    // Balanced Osteology & Soft-Tissue Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x162032, 0.56);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.48);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.56);
     keyLight.position.set(3.2, 4.4, 3.8);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -279,11 +325,11 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.78);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.86);
     rimLight.position.set(-3.5, 2.0, -3.5);
     scene.add(rimLight);
 
-    const underFillLight = new THREE.DirectionalLight(0xfef3c7, 0.62);
+    const underFillLight = new THREE.DirectionalLight(0xfef3c7, 0.58);
     underFillLight.position.set(0, -3.5, 1.5);
     scene.add(underFillLight);
 
@@ -358,15 +404,32 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
         setActiveBeacon((prev) => (prev !== null ? null : prev));
       }
 
-      if (!st.showPins || st.quizMode) {
+      if ((!st.showPins && !st.showLabels) || st.quizMode) {
         setProjectedPins((prev) => (prev.length > 0 ? [] : prev));
+        setLeaderCallouts((prev) => (prev.length > 0 ? [] : prev));
         return;
       }
 
       camera.getWorldDirection(_camDir);
-      const candidates = ALL_ANATOMY_ITEMS.filter((item) => {
+
+      // Compute visible candidates (allow key bones too when leader labels are active)
+      const shouldShowLabels = st.showLabels && w >= 720;
+      const isCandidateVisible = (item: AnatomyItem, forLabels: boolean): boolean => {
         if (st.pinFilter !== 'all' && item.category !== st.pinFilter) return false;
-        if (item.category === 'bone' && st.pinFilter === 'all') return false;
+        if (item.category === 'bone' && st.pinFilter === 'all') {
+          if (!forLabels) return false;
+          const labelBones = new Set([
+            'bone_frontal',
+            'bone_parietal',
+            'bone_occipital',
+            'bone_mandible',
+            'bone_hyoid',
+            'bone_cervical_atlas',
+            'bone_zygomatic',
+            'bone_temporal',
+          ]);
+          if (!labelBones.has(item.id)) return false;
+        }
         if (item.category === 'muscle' && st.pinFilter !== 'muscle' && st.selectedId !== item.id) {
           if (item.muscleGroup === 'scalp' && !st.showScalpMuscles) return false;
           if (item.muscleGroup === 'mastication' && !st.showMasticationMuscles) return false;
@@ -395,10 +458,21 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
         if (!item.requiresCutaway && st.calvariaCutaway && item.pinPosition[1] > 0.22) return false;
         if (item.boneId === 'bone_mandible' && st.hideMandible) return false;
         return true;
-      });
+      };
 
       const nextPins: ProjectedPin[] = [];
-      for (const item of candidates) {
+      const calloutCandidates: {
+        item: AnatomyItem;
+        x: number;
+        y: number;
+        score: number;
+      }[] = [];
+
+      for (const item of ALL_ANATOMY_ITEMS) {
+        const allowPin = st.showPins && isCandidateVisible(item, false);
+        const allowLabel = shouldShowLabels && isCandidateVisible(item, true);
+        if (!allowPin && !allowLabel) continue;
+
         _vec3.set(...item.pinPosition);
         const targetBoneId = item.boneId || item.id;
         if (item.pinNormal) {
@@ -408,10 +482,12 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
           rig.transformPinPoint(_vec3, _projVec, targetBoneId, null, null);
         }
 
+        let dotCam = 1;
         let facingVisible = true;
         if (item.pinNormal) {
           const toCam = _vec3.copy(camera.position).sub(_projVec).normalize();
-          if (_norm3.dot(toCam) < -0.15) {
+          dotCam = _norm3.dot(toCam);
+          if (dotCam < -0.15) {
             facingVisible = false;
           }
         }
@@ -421,20 +497,148 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
         const sx = (_projVec.x * 0.5 + 0.5) * w;
         const sy = (-_projVec.y * 0.5 + 0.5) * h;
-        if (sx < 16 || sx > w - 16 || sy < 60 || sy > h - 90) continue;
 
-        nextPins.push({
-          id: item.id,
-          name: item.name,
-          category: item.category,
-          x: sx,
-          y: sy,
-          visible: facingVisible,
-          isSelected: st.selectedId === item.id,
-        });
+        if (allowPin && sx >= 16 && sx <= w - 16 && sy >= 60 && sy <= h - 90) {
+          nextPins.push({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            x: sx,
+            y: sy,
+            visible: facingVisible,
+            isSelected: st.selectedId === item.id,
+          });
+        }
+
+        if (
+          allowLabel &&
+          dotCam >= 0.04 &&
+          sx >= w * 0.17 &&
+          sx <= w * 0.83 &&
+          sy >= 66 &&
+          sy <= h - 142
+        ) {
+          let score = 0;
+          if (st.selectedId === item.id) score += 1000;
+          if (item.category === 'triangle' && st.showTriangles) score += 420;
+          else if ((item.category === 'sinus' || item.category === 'meninges') && st.showMeninges)
+            score += 360;
+          else if (item.category === 'muscle') score += item.highYield ? 280 : 180;
+          else if (item.category === 'bone') {
+            score +=
+              item.id === 'bone_hyoid' ||
+              item.id === 'bone_mandible' ||
+              item.id === 'bone_cervical_atlas'
+                ? 210
+                : 150;
+          } else if (item.highYield) score += 135;
+          else score += 75;
+
+          score += dotCam * 30;
+          calloutCandidates.push({ item, x: sx, y: sy, score });
+        }
       }
 
-      setProjectedPins(nextPins);
+      setProjectedPins(st.showPins ? nextPins : []);
+
+      if (!shouldShowLabels || calloutCandidates.length === 0) {
+        setLeaderCallouts((prev) => (prev.length > 0 ? [] : prev));
+        return;
+      }
+
+      calloutCandidates.sort((a, b) => b.score - a.score);
+      const pickedLeft: typeof calloutCandidates = [];
+      const pickedRight: typeof calloutCandidates = [];
+      const minAnchorSep = 38;
+
+      for (const cand of calloutCandidates) {
+        const isLeft = cand.x < w * 0.5;
+        const bucket = isLeft ? pickedLeft : pickedRight;
+        if (bucket.length >= 5) continue;
+        const allPicked = [...pickedLeft, ...pickedRight];
+        if (allPicked.some((p) => Math.hypot(p.x - cand.x, p.y - cand.y) < minAnchorSep)) {
+          continue;
+        }
+        bucket.push(cand);
+      }
+
+      const resolveVerticalColumn = (
+        items: typeof calloutCandidates,
+        side: 'left' | 'right'
+      ): LeaderCallout[] => {
+        if (items.length === 0) return [];
+        const sorted = [...items].sort((a, b) => a.y - b.y);
+        const minY = 74;
+        const maxY = Math.max(minY + 40, h - 146);
+        const gap = Math.min(30, (maxY - minY) / Math.max(1, sorted.length));
+        const ys = sorted.map((it) => THREE.MathUtils.clamp(it.y, minY, maxY));
+
+        for (let i = 1; i < ys.length; i++) {
+          if (ys[i] - ys[i - 1] < gap) ys[i] = ys[i - 1] + gap;
+        }
+        if (ys[ys.length - 1] > maxY) {
+          ys[ys.length - 1] = maxY;
+          for (let i = ys.length - 2; i >= 0; i--) {
+            if (ys[i + 1] - ys[i] < gap) ys[i] = ys[i + 1] - gap;
+          }
+        }
+
+        const railX =
+          side === 'left'
+            ? THREE.MathUtils.clamp(Math.min(...sorted.map((s) => s.x)) - 48, 175, w * 0.34)
+            : THREE.MathUtils.clamp(Math.max(...sorted.map((s) => s.x)) + 48, w * 0.66, w - 175);
+
+        return sorted.map((entry, idx) => {
+          const ly = THREE.MathUtils.clamp(ys[idx], minY, maxY);
+          const rawElbow = side === 'left' ? entry.x - 18 : entry.x + 18;
+          const elbowX =
+            side === 'left'
+              ? Math.max(railX + 8, Math.min(entry.x - 6, rawElbow))
+              : Math.min(railX - 8, Math.max(entry.x + 6, rawElbow));
+
+          const isSelected = st.selectedId === entry.item.id;
+          let strokeColor = 'rgba(226, 232, 240, 0.78)';
+          let textColorClass = 'text-slate-100 hover:text-amber-200';
+          if (isSelected) {
+            strokeColor = '#FBBF24';
+            textColorClass = 'text-amber-300 font-semibold';
+          } else if (entry.item.id === 'tri_posterior') {
+            strokeColor = '#22D3EE';
+            textColorClass = 'text-cyan-300 hover:text-cyan-100';
+          } else if (entry.item.id === 'tri_suboccipital') {
+            strokeColor = '#34D399';
+            textColorClass = 'text-emerald-300 hover:text-emerald-100';
+          } else if (entry.item.id === 'tri_interscalene') {
+            strokeColor = '#A78BFA';
+            textColorClass = 'text-violet-300 hover:text-violet-100';
+          } else if (entry.item.category === 'triangle') {
+            strokeColor = '#FBBF24';
+            textColorClass = 'text-amber-300 hover:text-amber-100';
+          } else if (entry.item.category === 'sinus' || entry.item.category === 'meninges') {
+            strokeColor = '#38BDF8';
+            textColorClass = 'text-sky-300 hover:text-sky-100';
+          }
+
+          return {
+            id: entry.item.id,
+            label: formatCalloutLabel(entry.item),
+            side,
+            anchorX: entry.x,
+            anchorY: entry.y,
+            elbowX,
+            labelX: railX,
+            labelY: ly,
+            strokeColor,
+            textColorClass,
+            isSelected,
+          };
+        });
+      };
+
+      setLeaderCallouts([
+        ...resolveVerticalColumn(pickedLeft, 'left'),
+        ...resolveVerticalColumn(pickedRight, 'right'),
+      ]);
     }
 
     function afterDraw(cb: () => void) {
@@ -733,6 +937,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
       textures.boneRoughness.dispose();
       textures.muscleColor.dispose();
       textures.muscleBump.dispose();
+      textures.muscleRoughness.dispose();
       textures.contactShadow.dispose();
       envTex.dispose();
       renderer.dispose();
@@ -806,6 +1011,53 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
       {!loadingModel && quizMode && activeBeacon && (!activeBeacon.inBounds || !activeBeacon.facingCamera) && (
         <div className="pointer-events-none absolute top-2.5 left-3 sm:top-4 sm:left-4 max-w-[54vw] sm:max-w-xs bg-[#111726]/95 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs text-amber-300">
           Pin rotated away — drag to inspect
+        </div>
+      )}
+
+      {/* Desktop Interactive SVG Leader-Line Callout Labels */}
+      {showLabels && !quizMode && !loadingModel && leaderCallouts.length > 0 && (
+        <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden z-[5]">
+          <svg className="absolute inset-0 w-full h-full pointer-events-none">
+            {leaderCallouts.map((c) => (
+              <g key={`line_${c.id}`}>
+                <polyline
+                  points={`${c.anchorX.toFixed(1)},${c.anchorY.toFixed(1)} ${c.elbowX.toFixed(1)},${c.labelY.toFixed(1)} ${c.labelX.toFixed(1)},${c.labelY.toFixed(1)}`}
+                  fill="none"
+                  stroke={c.strokeColor}
+                  strokeWidth={c.isSelected ? 1.5 : 1}
+                  strokeOpacity={c.isSelected ? 0.95 : 0.72}
+                />
+                <circle
+                  cx={c.anchorX}
+                  cy={c.anchorY}
+                  r={c.isSelected ? 3.1 : 2.2}
+                  fill={c.strokeColor}
+                  fillOpacity={0.95}
+                />
+              </g>
+            ))}
+          </svg>
+          {leaderCallouts.map((c) => (
+            <button
+              key={`lbl_${c.id}`}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                const item = ANATOMY_BY_ID[c.id];
+                if (item) onSelectItem(item);
+              }}
+              style={{
+                left: `${c.labelX}px`,
+                top: `${c.labelY}px`,
+                transform: c.side === 'left' ? 'translate(-100%, -50%)' : 'translate(0%, -50%)',
+              }}
+              className={`pointer-events-auto absolute px-1.5 py-0.5 text-[11.5px] leading-tight whitespace-nowrap transition-colors focus:outline-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] ${
+                c.side === 'left' ? 'pr-2 text-right' : 'pl-2 text-left'
+              } ${c.textColorClass}`}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
       )}
 

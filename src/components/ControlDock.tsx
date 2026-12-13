@@ -8,6 +8,7 @@ import {
   MapPin,
   RotateCcw,
   Scissors,
+  Tag,
 } from 'lucide-react';
 import { CAMERA_PRESETS } from '../data/anatomyIndex';
 import { AnatomyCategory, CameraPresetId, RenderMaterialMode } from '../types/anatomy';
@@ -29,6 +30,8 @@ interface ControlDockProps {
   onToggleHideSpine: () => void;
   showPins: boolean;
   onTogglePins: () => void;
+  showLabels: boolean;
+  onToggleLabels: () => void;
   pinFilter: 'all' | AnatomyCategory;
   onChangePinFilter: (f: 'all' | AnatomyCategory) => void;
   showScalp: boolean;
@@ -62,6 +65,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onToggleHideSpine,
   showPins,
   onTogglePins,
+  showLabels,
+  onToggleLabels,
   pinFilter,
   onChangePinFilter,
   showScalp,
@@ -219,6 +224,20 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     Pins
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleLabels}
+                    className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                      showLabels
+                        ? 'bg-sky-500/15 border-sky-500/50 text-sky-300'
+                        : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:text-white'
+                    }`}
+                    title="Toggle 3D anatomical leader-line callout labels"
+                  >
+                    <Tag className="w-3.5 h-3.5" />
+                    Labels
                   </button>
 
                   {showPins && (

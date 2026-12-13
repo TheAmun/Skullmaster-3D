@@ -1,7 +1,20 @@
 {
-  "name": "react-example",
-  "private": true,
-  "version": "0.0.0",
+  "name": "cranial-atlas",
+  "version": "1.0.0",
+  "description": "Interactive 3D medical skull, cranial foramina, musculature, cervical triangles, meninges & dural venous sinuses study studio with spotter quizzes.",
+  "author": "Nour Radwan",
+  "license": "MIT",
+  "keywords": [
+    "anatomy",
+    "medical-education",
+    "osteology",
+    "cranial-nerves",
+    "threejs",
+    "webgl",
+    "3d-skull",
+    "react",
+    "typescript"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

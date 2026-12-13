@@ -330,10 +330,11 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
   }
 
   // Load genuine BodyParts3D anatomical skull & head/neck muscles GLBs in parallel
+  const baseUrl = import.meta.env.BASE_URL || '/';
   const loader = new GLTFLoader();
   const [gltf, musclesGltf] = await Promise.all([
-    loader.loadAsync('/models/cranial_atlas.glb'),
-    loader.loadAsync('/models/cranial_muscles.glb'),
+    loader.loadAsync(`${baseUrl}models/cranial_atlas.glb`),
+    loader.loadAsync(`${baseUrl}models/cranial_muscles.glb`),
   ]);
 
   gltf.scene.traverse((obj) => {

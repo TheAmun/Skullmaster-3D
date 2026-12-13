@@ -2,20 +2,30 @@
 
 **An interactive WebGL anatomy atlas and practical lab spotter for medical, dental, and neuroscience students**, built with real MRI/CT-derived anatomical meshes, precision 3D landmarks, clinical pearls, and a phone-friendly responsive workspace.
 
-> **100% Client-Side & Zero Setup Secrets** — runs directly in the browser with bundled 3D `.glb` specimens (`public/models/`) and `localStorage` study progress tracking.
+> **100% Client-Side & Zero Setup Secrets** — runs directly in the browser with bundled 3D `.glb` specimens and persistent `localStorage` study progress tracking.
+
+---
+
+## Previews
+
+| 3D Osteology Explorer (*Norma frontalis*) | Sinuses & Dural Reflections |
+| :---: | :---: |
+| ![3D Osteology Explorer](docs/screenshots/explorer-anterior.jpg) | ![Sinuses and Dural Reflections](docs/screenshots/sinuses-dura.jpg) |
+
+| Cervical Musculature & Neck Triangles | Practical Spotter Quiz (*Norma basalis*) |
+| :---: | :---: |
+| ![Cervical Musculature and Neck Triangles](docs/screenshots/neck-triangles.jpg) | ![Practical Spotter Quiz](docs/screenshots/spotter-quiz.jpg) |
 
 ---
 
 ## Table of Contents
 
+- [Previews](#previews)
 - [Key Capabilities](#key-capabilities)
 - [Anatomical Coverage (101 Curated Structures)](#anatomical-coverage-101-curated-structures)
 - [Interactive 3D Dissection & Camera Controls](#interactive-3d-dissection--camera-controls)
 - [Study Modes](#study-modes)
-- [Screenshots](#screenshots)
 - [Quick Start](#quick-start)
-- [Deploying to GitHub Pages / Static Hosting](#deploying-to-github-pages--static-hosting)
-- [Project Architecture](#project-architecture)
 - [3D Model Attribution & Licensing](#3d-model-attribution--licensing)
 - [Contributing](#contributing)
 
@@ -23,11 +33,11 @@
 
 ## Key Capabilities
 
-- **Genuine Anatomical Meshes (`BodyParts3D / DBCLS`)**: Real segmented osteology (`cranial_atlas.glb`) and craniofacial/cervical musculature (`cranial_muscles.glb`) enhanced with procedural cortical osteon grain, porosity bump/roughness maps, per-bone ivory shading, and Laplacian ambient occlusion.
+- **Genuine Anatomical Meshes (`BodyParts3D / DBCLS`)**: Real segmented osteology and craniofacial/cervical musculature enhanced with procedural cortical osteon grain, porosity bump/roughness maps, per-bone ivory shading, and Laplacian ambient occlusion.
 - **Precision 3D Pinpointing & Target Reticle**: Selecting any structure or answering a spotter station illuminates the target mesh, projects a crisp 2D crosshair reticle directly onto the anatomical landmark, and alerts you if the pin is rotated away from the camera.
 - **Automatic Surgical Dissection & Muscle Reflection**: Inspecting deep structures automatically configures the optimal camera angle, removes the calvaria, hides the mandible or cervical spine (*Norma basalis externa*), or reflects superficial muscles (e.g. *Platysma*, *Sternocleidomastoid*, *Trapezius*) to expose **Neck Triangles** clearly.
 - **Intracranial Meninges & Dural Venous Sinuses**: Dedicated **Sinuses & Dura** preset renders a translucent glass cranial vault over the *Falx cerebri*, *Tentorium cerebelli*, *Falx cerebelli*, *Diaphragma sellae*, and interconnected venous sinuses (*Cavernous*, *Petrosal*, *Transverse*, *Sigmoid*, *Sagittal*, *Straight*, and *Confluence*).
-- **Phone-Friendly Touch Workspace**: Responsive `100dvh` layout with a 4-tab mobile navigation strip, auto-collapsed 3D controls on phones, `touch-none` WebGL orbit/pinch isolation, enlarged coarse-pointer sliders, and a **Peek 3D** minimize bar during mobile spotter quizzes.
+- **Phone-Friendly Touch Workspace**: Responsive `100dvh` layout with a 4-tab mobile navigation strip, auto-collapsed 3D controls on phones, touch gesture isolation for smooth WebGL orbit/pinch-to-zoom, enlarged touch sliders, and a **Peek 3D** minimize bar during mobile spotter quizzes.
 
 ---
 
@@ -79,38 +89,6 @@
 
 ---
 
-## Screenshots
-
-Screenshots live in [`docs/screenshots/`](docs/screenshots/README.md). To capture fresh retina PNGs directly from the live WebGL scene on both desktop (`1440×900`) and mobile (`390×844`):
-
-```bash
-# Terminal 1: start the app
-npm run dev
-
-# Terminal 2: install Playwright Chromium once & capture all views
-npm install -D playwright
-npx playwright install chromium
-node scripts/capture-screenshots.mjs
-```
-
-Once generated in `docs/screenshots/`, uncomment the gallery block below in `README.md` before pushing:
-
-<!--
-| 3D Explorer (Anterior) | Sinuses & Dura |
-| :---: | :---: |
-| ![3D Explorer Anterior](docs/screenshots/explorer-anterior.png) | ![Sinuses and Dura](docs/screenshots/sinuses-dura.png) |
-
-| Neck Triangles | Norma Basalis Externa |
-| :---: | :---: |
-| ![Neck Triangles](docs/screenshots/neck-triangles.png) | ![Norma Basalis](docs/screenshots/norma-basalis.png) |
-
-| Practical Spotter Quiz | Foramina Matrix & Mobile |
-| :---: | :---: |
-| ![Practical Spotter Quiz](docs/screenshots/spotter-quiz.png) | ![Mobile Explorer](docs/screenshots/mobile-explorer.png) |
--->
-
----
-
 ## Quick Start
 
 ### Prerequisites
@@ -138,59 +116,6 @@ npm run build
 
 # Preview production build locally
 npm run preview
-```
-
----
-
-## Deploying to GitHub Pages / Static Hosting
-
-This repository includes an automated GitHub Actions workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) configured for **GitHub Pages**:
-
-1. Push your repository to GitHub (`main` branch).
-2. In your GitHub repository, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Every push to `main` automatically runs `npm ci`, `npm run lint`, builds with `VITE_BASE_PATH=/<repo-name>/` (so `/models/*.glb` resolves cleanly on subpath URLs), and publishes to GitHub Pages.
-
-For root-domain hosts (**Vercel**, **Netlify**, **Cloudflare Pages**), deploy with default build command `npm run build` and output directory `dist`.
-
----
-
-## Project Architecture
-
-```mermaid
-flowchart LR
-  Data["src/data/*\n(101 Structured Anatomy Items)"] --> App["src/App.tsx\n(Dissection, Quiz & Progress State)"]
-  GLB["public/models/*.glb\n(BodyParts3D Meshes)"] --> Rig["src/three/skullBuilder.ts\n(Materials, Cutaways, Sinuses, Triangles)"]
-  Tex["src/three/textures.ts\n(Procedural Bone & Muscle Maps)"] --> Rig
-  Rig --> Viewport["src/components/SkullViewport.tsx\n(Three.js WebGL + Raycasting + Reticle)"]
-  App --> Viewport
-  App --> Drawer["StudyDrawer / PracticalQuizView"]
-  App --> Tables["ForaminaMatrixView / MusclesGuideView"]
-```
-
-```text
-├── .github/workflows/deploy.yml   # CI check + GitHub Pages deployment
-├── docs/screenshots/              # README screenshot assets & guide
-├── public/models/
-│   ├── cranial_atlas.glb          # Segmented cranial & facial bones + C-spine
-│   └── cranial_muscles.glb        # Scalp, mastication & neck musculature
-├── scripts/
-│   └── capture-screenshots.mjs    # Automated Playwright screenshot generator
-├── src/
-│   ├── components/
-│   │   ├── ControlDock.tsx        # Camera presets, materials, layers & sliders
-│   │   ├── ForaminaMatrixView.tsx # Foramina & CN I-XII exit reference table
-│   │   ├── MusclesGuideView.tsx   # Muscles, SCALP layers & neck triangles guide
-│   │   ├── PracticalQuizView.tsx  # Spotter quiz (MC + Type-In Recall + Type Hint)
-│   │   ├── SkullViewport.tsx      # Three.js renderer, OrbitControls & 3D pins
-│   │   ├── StudyDrawer.tsx        # Searchable catalog & structure detail pane
-│   │   ├── TopBar.tsx             # Responsive header & 4-tab mobile switcher
-│   │   └── ViewportWatermark.tsx  # Attribution watermark
-│   ├── data/                      # Osteology, landmarks, muscles, meninges & quiz bank
-│   ├── three/                     # Procedural textures & GLB rig assembly
-│   └── types/anatomy.ts           # Core TypeScript interfaces
-├── CONTRIBUTING.md
-├── LICENSE
-└── package.json
 ```
 
 ---

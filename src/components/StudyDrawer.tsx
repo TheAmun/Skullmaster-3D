@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Crosshair,
   PanelRightClose,
   PanelRightOpen,
@@ -71,15 +73,28 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
 
   if (collapsed) {
     return (
-      <div className="shrink-0 flex flex-col items-center py-3 px-1.5 bg-[#0E131F] border-l border-slate-800/80 z-20">
+      <div className="shrink-0 w-full lg:w-auto flex flex-row lg:flex-col items-center justify-between lg:justify-start py-2 px-4 lg:py-3 lg:px-1.5 bg-[#0E131F] border-t lg:border-t-0 lg:border-l border-slate-800/80 z-20">
+        <div className="lg:hidden min-w-0 pr-3">
+          <div className="text-xs font-semibold text-slate-200 truncate">
+            {selectedItem ? selectedItem.name : 'Anatomy Atlas'}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate">
+            {selectedItem
+              ? `${selectedItem.subgroup} · ${selectedItem.category}`
+              : `${masteredIds.length}/${ALL_ANATOMY_ITEMS.length} mastered`}
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          className="p-2 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800/80 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-2 lg:p-2 min-h-[40px] lg:min-h-0 rounded-lg bg-slate-800/70 lg:bg-transparent text-xs font-medium text-amber-300 lg:text-slate-400 hover:text-amber-300 hover:bg-slate-800/80 transition-colors shrink-0"
           title="Open Anatomy Study Panel"
           aria-label="Open Anatomy Study Panel"
         >
-          <PanelRightOpen className="w-5 h-5" />
+          <ChevronUp className="w-4 h-4 lg:hidden" />
+          <span className="lg:hidden">Open Atlas</span>
+          <PanelRightOpen className="hidden lg:block w-5 h-5" />
         </button>
       </div>
     );
@@ -89,14 +104,14 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
   const isFlagged = selectedItem ? flaggedIds.includes(selectedItem.id) : false;
 
   return (
-    <aside className="w-full lg:w-[410px] shrink-0 h-[44vh] lg:h-full flex flex-col bg-[#0E131F] border-t lg:border-t-0 lg:border-l border-slate-800/80 z-20 overflow-hidden">
+    <aside className="w-full lg:w-[410px] shrink-0 h-[44dvh] sm:h-[45dvh] lg:h-full flex flex-col bg-[#0E131F] border-t lg:border-t-0 lg:border-l border-slate-800/80 z-20 overflow-hidden">
       {/* Drawer Header */}
-      <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-2.5 lg:py-3 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
         {selectedItem ? (
           <button
             type="button"
             onClick={() => onSelectItem(null)}
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-amber-300 transition-colors whitespace-nowrap"
+            className="flex items-center gap-1.5 py-1 text-xs font-medium text-slate-300 hover:text-amber-300 transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
             All Structures ({ALL_ANATOMY_ITEMS.length})
@@ -114,11 +129,12 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
         <button
           type="button"
           onClick={() => setCollapsed(true)}
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors"
+          className="p-2 lg:p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors"
           title="Collapse Study Panel"
           aria-label="Collapse Study Panel"
         >
-          <PanelRightClose className="w-4 h-4" />
+          <ChevronDown className="w-4 h-4 lg:hidden" />
+          <PanelRightClose className="hidden lg:block w-4 h-4" />
         </button>
       </div>
 
@@ -148,11 +164,11 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
             )}
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => onFocusIn3D(selectedItem)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold hover:bg-amber-400 transition-colors whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-2 lg:py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold hover:bg-amber-400 transition-colors whitespace-nowrap"
               >
                 <Crosshair className="w-3.5 h-3.5" />
                 Focus in 3D
@@ -161,7 +177,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleMastered(selectedItem.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-2 lg:py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
                   isMastered
                     ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
                     : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:text-white'
@@ -174,7 +190,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleFlagged(selectedItem.id)}
-                className={`p-1.5 rounded-lg border transition-colors ${
+                className={`p-2 lg:p-1.5 rounded-lg border transition-colors ${
                   isFlagged
                     ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
                     : 'bg-slate-800/70 border-slate-700 text-slate-400 hover:text-amber-300'
@@ -315,7 +331,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap pb-0.5">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -333,7 +349,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setCategoryFilter(tab.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 lg:py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     categoryFilter === tab.id
                       ? 'bg-amber-500 text-slate-950'
                       : 'bg-slate-800/70 text-slate-400 hover:text-slate-200'
@@ -381,7 +397,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
                             onSelectItem(item);
                             onFocusIn3D(item);
                           }}
-                          className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-800/50 transition-colors group"
+                          className="w-full px-4 py-3 lg:py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-800/50 transition-colors group"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">

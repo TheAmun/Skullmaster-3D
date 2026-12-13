@@ -77,7 +77,9 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onResetAll,
   quizMode = false,
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   const presetList: CameraPresetId[] = [
     'anterior',
@@ -91,17 +93,17 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   ];
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center max-w-[min(1040px,96vw)] w-full px-2">
+    <div className="pointer-events-none absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center max-w-[min(1040px,96vw)] w-full px-1.5 sm:px-2">
       {/* Collapse / Expand Handle */}
       <button
         type="button"
         onClick={() => setCollapsed((c) => !c)}
-        className="pointer-events-auto mb-1.5 flex items-center gap-1.5 px-3 py-1 rounded-t-lg bg-[#111726]/95 border border-b-0 border-slate-700/80 text-xs font-medium text-slate-300 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
+        className="pointer-events-auto mb-1 sm:mb-1.5 flex items-center gap-1.5 px-3.5 py-1.5 md:px-3 md:py-1 min-h-[36px] md:min-h-0 rounded-t-lg bg-[#111726]/95 border border-b-0 border-slate-700/80 text-xs font-medium text-slate-300 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
       >
         {collapsed ? (
           <>
             <ChevronUp className="w-3.5 h-3.5" />
-            Show Controls
+            Controls &amp; Views
           </>
         ) : (
           <>
@@ -112,10 +114,10 @@ export const ControlDock: React.FC<ControlDockProps> = ({
       </button>
 
       {!collapsed && (
-        <div className="pointer-events-auto w-full bg-[#111726]/95 border border-slate-700/80 rounded-xl px-4 py-3 shadow-2xl space-y-2.5">
+        <div className="pointer-events-auto w-full max-h-[38dvh] md:max-h-none overflow-y-auto md:overflow-visible bg-[#111726]/95 border border-slate-700/80 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 shadow-2xl space-y-2.5">
           {/* Row 1: Camera Views + Bone Material Finish */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
               {presetList.map((pid) => {
                 const preset = CAMERA_PRESETS[pid];
                 const isActive = activePreset === pid;
@@ -124,7 +126,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     key={pid}
                     type="button"
                     onClick={() => onSelectPreset(pid)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-amber-500 text-slate-950'
                         : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/80 hover:text-white'
@@ -149,7 +151,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   key={m.id}
                   type="button"
                   onClick={() => onChangeMaterialMode(m.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     materialMode === m.id
                       ? 'bg-slate-700 text-amber-300'
                       : 'text-slate-400 hover:text-slate-200'
@@ -162,12 +164,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           </div>
 
           {/* Row 2: Dissection Toggles + Muscles + Sliders */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/90">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-800/90">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={onToggleCutaway}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   calvariaCutaway
                     ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:text-white'
@@ -180,7 +182,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleHideMandible}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   hideMandible
                     ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:text-white'
@@ -193,7 +195,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleHideSpine}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   hideSpine
                     ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:text-white'
@@ -209,7 +211,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   <button
                     type="button"
                     onClick={onTogglePins}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                       showPins
                         ? 'bg-sky-500/15 border-sky-500/50 text-sky-300'
                         : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:text-white'
@@ -224,7 +226,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                       aria-label="Filter 3D Pins"
                       value={pinFilter}
                       onChange={(e) => onChangePinFilter(e.target.value as 'all' | AnatomyCategory)}
-                      className="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 md:py-1 text-xs text-slate-200 focus:outline-none focus:border-amber-400"
                     >
                       <option value="all">All Landmarks</option>
                       <option value="foramen">Foramina Only</option>
@@ -241,12 +243,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                 </>
               )}
 
-              <span className="h-4 w-px bg-slate-800 mx-0.5" aria-hidden="true" />
+              <span className="hidden sm:inline-block h-4 w-px bg-slate-800 mx-0.5" aria-hidden="true" />
 
               <button
                 type="button"
                 onClick={onToggleScalp}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   showScalp
                     ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
@@ -259,7 +261,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleMastication}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   showMastication
                     ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
@@ -271,7 +273,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleNeck}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   showNeck
                     ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
@@ -283,7 +285,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleTriangles}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   showTriangles
                     ? 'bg-amber-500/20 border-amber-500/50 text-amber-200'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
@@ -295,7 +297,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onToggleMeninges}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 md:py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   showMeninges
                     ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200'
                     : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
@@ -306,7 +308,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             </div>
 
             {/* Sliders + Reset */}
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
               <label className="flex items-center gap-2 text-xs text-slate-300 whitespace-nowrap">
                 <span>Explode</span>
                 <input
@@ -316,7 +318,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   step={0.02}
                   value={explodeAmount}
                   onChange={(e) => onChangeExplode(parseFloat(e.target.value))}
-                  className="studio-slider w-20"
+                  className="studio-slider w-20 sm:w-20"
                 />
                 <span className="font-mono-tabular text-[11px] text-amber-300 w-8 text-right">
                   {Math.round(explodeAmount * 100)}%
@@ -332,7 +334,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   step={0.02}
                   value={jawOpenAmount}
                   onChange={(e) => onChangeJawOpen(parseFloat(e.target.value))}
-                  className="studio-slider w-16"
+                  className="studio-slider w-16 sm:w-16"
                 />
                 <span className="font-mono-tabular text-[11px] text-amber-300 w-7 text-right">
                   {Math.round(jawOpenAmount * 45)}°
@@ -342,7 +344,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               <button
                 type="button"
                 onClick={onResetAll}
-                className="p-1.5 rounded-md bg-slate-800/70 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
+                className="p-2 md:p-1.5 rounded-md bg-slate-800/70 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors ml-auto sm:ml-0"
                 title="Reset View & Layers"
                 aria-label="Reset View & Layers"
               >

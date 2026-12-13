@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Eye, EyeOff, RotateCcw, XCircle } from 'lucide-react';
 import { QuizTopicFilter } from '../data/anatomyIndex';
 import { AnatomyCategory, QuizQuestion } from '../types/anatomy';
 
@@ -43,6 +43,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
   const [activeRecallMode, setActiveRecallMode] = useState(false);
   const [showCategoryHint, setShowCategoryHint] = useState(true);
   const [revealedAnswer, setRevealedAnswer] = useState(false);
+  const [mobileMinimized, setMobileMinimized] = useState(false);
 
   const isFinished = currentIndex >= deck.length;
   const currentQ = !isFinished ? deck[currentIndex] : null;
@@ -88,10 +89,33 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
     onNextQuestion();
   };
 
+  if (mobileMinimized) {
+    return (
+      <div className="lg:hidden shrink-0 w-full flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0E131F] border-t border-slate-800/80 z-20">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-amber-400 font-mono-tabular">
+            {isFinished ? 'Spotter Complete' : `Station ${currentIndex + 1} of ${deck.length}`}
+          </div>
+          <div className="text-[11px] text-slate-400 truncate">
+            Inspect 3D specimen, then reopen question
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMinimized(false)}
+          className="flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold shrink-0"
+        >
+          <ChevronUp className="w-4 h-4" />
+          Show Question
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <aside className="w-full lg:w-[430px] shrink-0 h-[46vh] lg:h-full flex flex-col bg-[#0E131F] border-t lg:border-t-0 lg:border-l border-slate-800/80 z-20 overflow-hidden">
+    <aside className="w-full lg:w-[430px] shrink-0 h-[48dvh] lg:h-full flex flex-col bg-[#0E131F] border-t lg:border-t-0 lg:border-l border-slate-800/80 z-20 overflow-hidden">
       {/* Exam Header */}
-      <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-2.5 lg:px-5 lg:py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
         <div>
           <div className="text-xs font-semibold text-amber-400">
             Practical Lab Spotter
@@ -101,18 +125,30 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onExitQuiz}
-          className="px-2.5 py-1 rounded-md bg-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-colors"
-        >
-          Exit Exam
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileMinimized(true)}
+            className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-800/80 text-xs font-medium text-amber-300 hover:text-amber-200 transition-colors"
+            title="Minimize panel to inspect 3D specimen"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            Peek 3D
+          </button>
+
+          <button
+            type="button"
+            onClick={onExitQuiz}
+            className="px-2.5 py-1.5 lg:py-1 rounded-md bg-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-colors"
+          >
+            Exit Exam
+          </button>
+        </div>
       </div>
 
       {/* Topic Selector */}
-      <div className="px-5 py-3 border-b border-slate-800/80 space-y-2 shrink-0 bg-[#101624]">
-        <div className="flex flex-wrap gap-1">
+      <div className="px-4 py-2.5 lg:px-5 lg:py-3 border-b border-slate-800/80 space-y-2 shrink-0 bg-[#101624]">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap pb-0.5">
           {topicOptions.map((t) => (
             <button
               key={t.id}
@@ -123,7 +159,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
                 setRevealedAnswer(false);
                 onChangeTopic(t.id);
               }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+              className={`px-2.5 py-1.5 lg:py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                 topic === t.id
                   ? 'bg-amber-500 text-slate-950 font-semibold'
                   : 'bg-slate-800/70 text-slate-400 hover:text-slate-200'
@@ -134,7 +170,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
           <div className="flex items-center gap-2">
             <span className="text-slate-400">
               Format:{' '}
@@ -154,7 +190,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
           <button
             type="button"
             onClick={() => setShowCategoryHint((v) => !v)}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium transition-colors ${
+            className={`flex items-center gap-1 px-2 py-1 lg:py-0.5 rounded border text-[11px] font-medium transition-colors ${
               showCategoryHint
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
                 : 'bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200'
@@ -168,7 +204,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-5">
+      <div className="flex-1 overflow-y-auto p-4 lg:p-5">
         {isFinished || !currentQ ? (
           <div className="py-8 text-center space-y-5">
             <div className="space-y-1">
@@ -280,7 +316,7 @@ export const PracticalQuizView: React.FC<PracticalQuizViewProps> = ({
                       type="button"
                       disabled={isAnswered}
                       onClick={() => handleChooseOption(opt)}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center justify-between gap-2 ${btnStyle}`}
+                      className={`w-full text-left px-3.5 py-3 lg:py-2.5 rounded-lg border text-xs font-medium transition-colors flex items-center justify-between gap-2 ${btnStyle}`}
                     >
                       <span className="leading-snug">{opt}</span>
                       {isAnswered && isCorrectOpt && (

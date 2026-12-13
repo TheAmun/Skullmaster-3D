@@ -46,10 +46,10 @@ export const ForaminaMatrixView: React.FC<ForaminaMatrixViewProps> = ({ onInspec
   ];
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0B0F17] px-6 py-8">
-      <div className="max-w-6xl mx-auto space-y-10">
+    <div className="flex-1 overflow-y-auto bg-[#0B0F17] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="max-w-6xl mx-auto space-y-6 sm:space-y-10">
         {/* Header & Filters */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5 sm:pb-6">
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl md:text-3xl font-bold text-slate-100">
               Cranial Foramina, Fossae &amp; Sutures Matrix
@@ -72,13 +72,13 @@ export const ForaminaMatrixView: React.FC<ForaminaMatrixViewProps> = ({ onInspec
         </div>
 
         {/* Segmented Filter Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#111726] p-1.5 rounded-xl border border-slate-800/80">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar md:flex-wrap bg-[#111726] p-1.5 rounded-xl border border-slate-800/80">
           {filterTabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setFossaFilter(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`px-3 py-2 md:py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 fossaFilter === t.id
                   ? 'bg-amber-500 text-slate-950 font-semibold'
                   : 'text-slate-300 hover:bg-slate-800 hover:text-white'

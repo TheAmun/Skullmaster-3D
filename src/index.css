@@ -15,6 +15,7 @@
     width: 100%;
     margin: 0;
     padding: 0;
+    overscroll-behavior: none;
     font-family: var(--font-sans);
     background-color: #0B0F17;
     color: #F1F5F9;
@@ -28,6 +29,15 @@
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom sleek dark scrollbar for anatomy index & reference tables */
@@ -57,6 +67,7 @@ input[type='range'].studio-slider {
   height: 4px;
   border-radius: 9999px;
   outline: none;
+  touch-action: pan-y;
 }
 
 input[type='range'].studio-slider::-webkit-slider-thumb {
@@ -69,6 +80,17 @@ input[type='range'].studio-slider::-webkit-slider-thumb {
   cursor: pointer;
   border: 2px solid #0B0F17;
   transition: transform 0.15s ease;
+}
+
+@media (pointer: coarse) {
+  input[type='range'].studio-slider {
+    height: 6px;
+  }
+
+  input[type='range'].studio-slider::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 input[type='range'].studio-slider::-webkit-slider-thumb:hover {

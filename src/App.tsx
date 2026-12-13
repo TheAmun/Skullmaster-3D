@@ -10,6 +10,7 @@ import { PracticalQuizView } from './components/PracticalQuizView';
 import { SkullViewport } from './components/SkullViewport';
 import { StudyDrawer } from './components/StudyDrawer';
 import { AppViewMode, TopBar } from './components/TopBar';
+import { ViewportWatermark } from './components/ViewportWatermark';
 import { CAMERA_PRESETS, generateQuizDeck, QuizTopicFilter } from './data/anatomyIndex';
 import {
   AnatomyCategory,
@@ -268,7 +269,7 @@ export default function App() {
     activeView === 'quiz' && quizDeck[quizIndex] ? quizDeck[quizIndex].targetItem : null;
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#0B0F17] text-slate-100">
+    <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[#0B0F17] text-slate-100">
       <TopBar
         activeView={activeView}
         onChangeView={(v) => {
@@ -282,9 +283,9 @@ export default function App() {
       />
 
       {is3DActive ? (
-        <main className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+        <main className="min-h-0 flex-1 flex flex-col lg:flex-row overflow-hidden relative">
           {/* Primary Unobstructed 3D Skull Stage */}
-          <div className="relative flex-1 min-h-[52vh] lg:min-h-0 h-full overflow-hidden">
+          <div className="relative flex-1 min-h-[38dvh] lg:min-h-0 lg:h-full min-w-0 overflow-hidden">
             <SkullViewport
               selectedItem={selectedItem}
               onSelectItem={(item) => setSelectedItem(item)}
@@ -305,6 +306,8 @@ export default function App() {
               quizMode={activeView === 'quiz'}
               quizTargetItem={currentQuizTarget}
             />
+
+            <ViewportWatermark topOffsetClass="top-8 sm:top-10" />
 
             <ControlDock
               activePreset={activePreset}

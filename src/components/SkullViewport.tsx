@@ -764,11 +764,11 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0B0F17] select-none">
       {/* Isolated WebGL Mount */}
-      <div ref={mountRef} className="w-full h-full" />
+      <div ref={mountRef} className="w-full h-full touch-none" />
 
       {/* Loading Indicator while GLB parses */}
       {loadingModel && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0F17]/90 z-10">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0F17]/90 z-10 px-4 text-center">
           <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mb-3" />
           <div className="text-xs font-medium text-slate-300">
             Loading 3D osteology &amp; musculature models...
@@ -804,8 +804,8 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
       {/* Quiz Pin Offscreen / Opposite-Side Helper */}
       {!loadingModel && quizMode && activeBeacon && (!activeBeacon.inBounds || !activeBeacon.facingCamera) && (
-        <div className="pointer-events-none absolute top-4 left-4 bg-[#111726]/95 border border-amber-500/40 rounded-lg px-3 py-1.5 text-xs text-amber-300">
-          Pin is rotated away — drag specimen to inspect target
+        <div className="pointer-events-none absolute top-2.5 left-3 sm:top-4 sm:left-4 max-w-[54vw] sm:max-w-xs bg-[#111726]/95 border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs text-amber-300">
+          Pin rotated away — drag to inspect
         </div>
       )}
 
@@ -825,7 +825,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
                 transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -50%)`,
                 opacity: pin.visible ? 1 : 0.25,
               }}
-              className="pointer-events-auto absolute top-0 left-0 group flex items-center gap-1.5 transition-opacity duration-150 focus:outline-none"
+              className="pointer-events-auto absolute top-0 left-0 p-2 -m-2 md:p-0 md:m-0 group flex items-center gap-1.5 transition-opacity duration-150 focus:outline-none"
               title={pin.name}
             >
               <span
@@ -851,19 +851,19 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
       {/* Subtle Hover Readout in Top-Left */}
       {!quizMode && hoveredItem && (
-        <div className="pointer-events-none absolute top-4 left-4 bg-[#111726]/95 border border-slate-700/70 rounded-lg px-3 py-2 max-w-xs">
-          <div className="text-[11px] text-amber-400 font-medium tracking-wide">
+        <div className="pointer-events-none absolute top-2.5 left-3 sm:top-4 sm:left-4 bg-[#111726]/95 border border-slate-700/70 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 max-w-[52vw] sm:max-w-xs">
+          <div className="text-[10px] sm:text-[11px] text-amber-400 font-medium tracking-wide truncate">
             {hoveredItem.subgroup} · {hoveredItem.category.toUpperCase()}
           </div>
-          <div className="text-sm font-semibold text-slate-100 truncate">
+          <div className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
             {hoveredItem.name}
           </div>
         </div>
       )}
 
       {/* Quiet Anatomical Model Attribution (CC BY-SA 2.1 Japan) */}
-      <div className="pointer-events-none absolute top-4 right-4 text-[11px] text-slate-500">
-        3D Anatomy: BodyParts3D / DBCLS (CC BY-SA 2.1 JP)
+      <div className="pointer-events-none absolute top-2.5 right-3 sm:top-4 sm:right-4 text-[10px] sm:text-[11px] text-slate-500 max-w-[42vw] sm:max-w-none truncate">
+        BodyParts3D / DBCLS (CC BY-SA 2.1 JP)
       </div>
 
       {/* WebGL Context Lost Fallback */}

@@ -66,12 +66,26 @@ const CALLOUT_NAME_OVERRIDES: Record<string, string> = {
   bone_cervical_atlas: 'Cervical Spine (C1–C7)',
   muscle_occipitofrontalis: 'Occipitofrontalis',
   muscle_zygomaticus: 'Zygomaticus Major & Minor',
-  muscle_infrahyoid_straps: 'Omohyoid & Straps',
+  muscle_sternohyoid: 'Sternohyoid',
+  muscle_omohyoid: 'Omohyoid',
+  muscle_sternothyroid: 'Sternothyroid',
+  muscle_thyrohyoid: 'Thyrohyoid',
   muscle_scm: 'Sternocleidomastoid',
   muscle_trapezius: 'Trapezius',
-  muscle_scalenes: 'Scalene Muscles',
-  muscle_suboccipital_posterior: 'Splenius & Suboccipitals',
-  muscle_prevertebral: 'Prevertebral Muscles',
+  muscle_scalenus_anterior: 'Anterior Scalene',
+  muscle_scalenus_medius: 'Middle Scalene',
+  muscle_scalenus_posterior: 'Posterior Scalene',
+  muscle_splenius_capitis: 'Splenius Capitis',
+  muscle_splenius_cervicis: 'Splenius Cervicis',
+  muscle_semispinalis: 'Semispinalis',
+  muscle_rectus_capitis_post_major: 'Rectus Cap. Post. Major',
+  muscle_rectus_capitis_post_minor: 'Rectus Cap. Post. Minor',
+  muscle_obliquus_capitis_superior: 'Obliquus Cap. Superior',
+  muscle_obliquus_capitis_inferior: 'Obliquus Cap. Inferior',
+  muscle_longus_capitis: 'Longus Capitis',
+  muscle_longus_colli: 'Longus Colli',
+  muscle_rectus_capitis_anterior: 'Rectus Cap. Anterior',
+  muscle_rectus_capitis_lateralis: 'Rectus Cap. Lateralis',
   muscle_digastric: 'Digastric',
   muscle_lateral_pterygoid: 'Lateral Pterygoid',
   tri_submandibular: 'Submandibular Triangle',
@@ -227,7 +241,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
       const pinTarget = quizMode ? quizTargetItem : selectedItem;
       const activeTriangleId = pinTarget?.category === 'triangle' ? pinTarget.id : null;
-      rig.setTrianglesVisibility(showTriangles, activeTriangleId);
+      rig.setTrianglesVisibility(showTriangles, activeTriangleId, pinTarget?.id || null);
 
       if (pinTarget) {
         _vec3.set(...pinTarget.pinPosition);
@@ -788,7 +802,7 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
 
         const pinTarget = st.quizMode ? st.quizTargetItem : st.selectedItem;
         const activeTriangleId = pinTarget?.category === 'triangle' ? pinTarget.id : null;
-        rig.setTrianglesVisibility(st.showTriangles, activeTriangleId);
+        rig.setTrianglesVisibility(st.showTriangles, activeTriangleId, pinTarget?.id || null);
         if (pinTarget) {
           _vec3.set(...pinTarget.pinPosition);
           if (pinTarget.pinNormal) {
@@ -852,6 +866,11 @@ export const SkullViewport: React.FC<SkullViewportProps> = ({
           obj = obj.parent;
         }
         if (!visible) continue;
+        // Click straight through faded superficial muscle layers to underlying deep muscles
+        const hitMat = (hit.object as THREE.Mesh).material as THREE.Material | undefined;
+        if (hit.object.userData?.type === 'muscle' && hitMat?.transparent && hitMat.opacity < 0.3) {
+          continue;
+        }
         const id = hit.object.userData?.anatomyId;
         if (id && ANATOMY_BY_ID[id]) return id;
       }

@@ -46,7 +46,11 @@ export interface SkullRig {
   setHideSpine: (hide: boolean) => void;
   setMuscleVisibility: (opts: { scalp: boolean; mastication: boolean; neck: boolean }) => void;
   setMeningesVisibility: (visible: boolean) => void;
-  setTrianglesVisibility: (visible: boolean, activeTriangleId?: string | null) => void;
+  setTrianglesVisibility: (
+    visible: boolean,
+    activeTriangleId?: string | null,
+    focusStructureId?: string | null
+  ) => void;
   setActivePinPosition: (
     pos: THREE.Vector3 | null,
     normal?: THREE.Vector3 | null,
@@ -504,26 +508,26 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     stylohyoid: { anatomyId: 'muscle_stylohyoid', groupKey: 'neck' },
     mylohyoid: { anatomyId: 'muscle_mylohyoid', groupKey: 'neck' },
     geniohyoid: { anatomyId: 'muscle_geniohyoid', groupKey: 'neck' },
-    sternohyoid: { anatomyId: 'muscle_infrahyoid_straps', groupKey: 'neck' },
-    omohyoid: { anatomyId: 'muscle_infrahyoid_straps', groupKey: 'neck' },
-    sternothyroid: { anatomyId: 'muscle_infrahyoid_straps', groupKey: 'neck' },
-    thyrohyoid: { anatomyId: 'muscle_infrahyoid_straps', groupKey: 'neck' },
+    sternohyoid: { anatomyId: 'muscle_sternohyoid', groupKey: 'neck' },
+    omohyoid: { anatomyId: 'muscle_omohyoid', groupKey: 'neck' },
+    sternothyroid: { anatomyId: 'muscle_sternothyroid', groupKey: 'neck' },
+    thyrohyoid: { anatomyId: 'muscle_thyrohyoid', groupKey: 'neck' },
     sternocleidomastoid: { anatomyId: 'muscle_scm', groupKey: 'neck' },
     trapezius: { anatomyId: 'muscle_trapezius', groupKey: 'neck', clipBase: true },
-    'scalenus-anterior': { anatomyId: 'muscle_scalenes', groupKey: 'neck' },
-    'scalenus-medius': { anatomyId: 'muscle_scalenes', groupKey: 'neck' },
-    'scalenus-posterior': { anatomyId: 'muscle_scalenes', groupKey: 'neck' },
-    'splenius-capitis': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck' },
-    'splenius-cervicis': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck', clipBase: true },
-    semispinalis: { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck', clipBase: true },
-    'rectus-capitis-posterior-major': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck' },
-    'rectus-capitis-posterior-minor': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck' },
-    'obliquus-capitis-superior': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck' },
-    'obliquus-capitis-inferior': { anatomyId: 'muscle_suboccipital_posterior', groupKey: 'neck' },
-    'longus-capitis': { anatomyId: 'muscle_prevertebral', groupKey: 'neck' },
-    'longus-colli': { anatomyId: 'muscle_prevertebral', groupKey: 'neck' },
-    'rectus-capitis-anterior': { anatomyId: 'muscle_prevertebral', groupKey: 'neck' },
-    'rectus-capitis-lateralis': { anatomyId: 'muscle_prevertebral', groupKey: 'neck' },
+    'scalenus-anterior': { anatomyId: 'muscle_scalenus_anterior', groupKey: 'neck' },
+    'scalenus-medius': { anatomyId: 'muscle_scalenus_medius', groupKey: 'neck' },
+    'scalenus-posterior': { anatomyId: 'muscle_scalenus_posterior', groupKey: 'neck' },
+    'splenius-capitis': { anatomyId: 'muscle_splenius_capitis', groupKey: 'neck' },
+    'splenius-cervicis': { anatomyId: 'muscle_splenius_cervicis', groupKey: 'neck', clipBase: true },
+    semispinalis: { anatomyId: 'muscle_semispinalis', groupKey: 'neck', clipBase: true },
+    'rectus-capitis-posterior-major': { anatomyId: 'muscle_rectus_capitis_post_major', groupKey: 'neck' },
+    'rectus-capitis-posterior-minor': { anatomyId: 'muscle_rectus_capitis_post_minor', groupKey: 'neck' },
+    'obliquus-capitis-superior': { anatomyId: 'muscle_obliquus_capitis_superior', groupKey: 'neck' },
+    'obliquus-capitis-inferior': { anatomyId: 'muscle_obliquus_capitis_inferior', groupKey: 'neck' },
+    'longus-capitis': { anatomyId: 'muscle_longus_capitis', groupKey: 'neck' },
+    'longus-colli': { anatomyId: 'muscle_longus_colli', groupKey: 'neck' },
+    'rectus-capitis-anterior': { anatomyId: 'muscle_rectus_capitis_anterior', groupKey: 'neck' },
+    'rectus-capitis-lateralis': { anatomyId: 'muscle_rectus_capitis_lateralis', groupKey: 'neck' },
   };
 
   const muscleColorMap = Object.fromEntries(
@@ -1726,7 +1730,11 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
     vaultGhostGroup.visible = cutawayActive && meningesActive;
   }
 
-  function setTrianglesVisibility(visible: boolean, activeTriangleId?: string | null) {
+  function setTrianglesVisibility(
+    visible: boolean,
+    activeTriangleId?: string | null,
+    focusStructureId?: string | null
+  ) {
     const anyTrianglesShown = visible || Boolean(activeTriangleId);
     trianglesGroup.visible = anyTrianglesShown;
 
@@ -1742,16 +1750,39 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
       entry.borderMat.userData.baseEmissiveIntensity = entry.borderMat.emissiveIntensity;
     });
 
-    // Reflect superficial covering muscles automatically so deep & lateral triangles show clearly
-    const deepPosterior = activeTriangleId === 'tri_suboccipital';
-    const deepScalene = activeTriangleId === 'tri_interscalene';
-    muscleMeshes.forEach((meshes) => {
+    // Reflect superficial covering muscles automatically so deep triangles & deep neck muscles show clearly
+    const deepPosterior =
+      activeTriangleId === 'tri_suboccipital' ||
+      focusStructureId === 'muscle_rectus_capitis_post_major' ||
+      focusStructureId === 'muscle_rectus_capitis_post_minor' ||
+      focusStructureId === 'muscle_obliquus_capitis_superior' ||
+      focusStructureId === 'muscle_obliquus_capitis_inferior';
+    const midPosterior =
+      focusStructureId === 'muscle_semispinalis' ||
+      focusStructureId === 'muscle_splenius_cervicis' ||
+      focusStructureId === 'muscle_splenius_capitis';
+    const deepScalene =
+      activeTriangleId === 'tri_interscalene' ||
+      focusStructureId === 'muscle_scalenus_anterior' ||
+      focusStructureId === 'muscle_scalenus_medius' ||
+      focusStructureId === 'muscle_scalenus_posterior';
+    const deepStrap =
+      focusStructureId === 'muscle_sternothyroid' || focusStructureId === 'muscle_thyrohyoid';
+    const prevertebral =
+      focusStructureId === 'muscle_longus_capitis' ||
+      focusStructureId === 'muscle_longus_colli' ||
+      focusStructureId === 'muscle_rectus_capitis_anterior' ||
+      focusStructureId === 'muscle_rectus_capitis_lateralis';
+
+    muscleMeshes.forEach((meshes, anatomyId) => {
       meshes.forEach((m) => {
         const nodeName = String(m.userData?.nodeName || '');
         const mat = m.material as THREE.MeshPhysicalMaterial;
         let ghostOpacity: number | null = null;
 
-        if (anyTrianglesShown && nodeName === 'platysma') {
+        if (anatomyId === focusStructureId) {
+          ghostOpacity = null;
+        } else if (anyTrianglesShown && nodeName === 'platysma') {
           ghostOpacity = 0.14;
         } else if (
           deepPosterior &&
@@ -1762,10 +1793,33 @@ export async function buildSkullRig(textures: ProceduralTextures): Promise<Skull
         ) {
           ghostOpacity = 0.14;
         } else if (
+          midPosterior &&
+          (nodeName === 'trapezius' ||
+            (focusStructureId === 'muscle_semispinalis' && nodeName === 'splenius-capitis'))
+        ) {
+          ghostOpacity = 0.15;
+        } else if (
           deepScalene &&
           (nodeName === 'sternocleidomastoid' || nodeName === 'trapezius' || nodeName === 'omohyoid')
         ) {
-          ghostOpacity = 0.18;
+          ghostOpacity = 0.16;
+        } else if (
+          deepStrap &&
+          (nodeName === 'sternohyoid' || nodeName === 'sternocleidomastoid' || nodeName === 'platysma')
+        ) {
+          ghostOpacity = 0.16;
+        } else if (
+          prevertebral &&
+          (nodeName === 'sternocleidomastoid' ||
+            nodeName === 'trapezius' ||
+            nodeName === 'sternohyoid' ||
+            nodeName === 'omohyoid' ||
+            nodeName === 'sternothyroid' ||
+            nodeName === 'thyrohyoid' ||
+            nodeName === 'digastric' ||
+            nodeName === 'stylohyoid')
+        ) {
+          ghostOpacity = 0.12;
         }
 
         if (ghostOpacity !== null) {
